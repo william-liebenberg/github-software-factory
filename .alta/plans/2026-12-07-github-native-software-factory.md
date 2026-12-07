@@ -145,13 +145,14 @@ The kit repo (this workspace, published as `<owner>/github-software-factory`) ho
 - [x] 10. Add the kit's own CI (`.github/workflows/kit-ci.yml`): `node --test`, then copy `kit/` into a scratch git repo and run `gh aw compile --strict` and `gh aw lint` on every workflow.
   - `gh aw lint --rules ""` (gh-aw's own rules) on all workflows, and a pinned actionlint on the deterministic ones: the actionlint bundled with gh-aw v1.2.2 rejects syntax of the lock files gh-aw itself generates.
 - [ ] 11. End-to-end run in a throwaway sandbox repo (a tiny Node calculator): install it via Copilot coding agent, run Factory setup, and run the issues listed under "How it is verified". Add their outcomes to `README.md` as examples.
-  - **Waiting for the user:** it creates a GitHub repository, needs a `COPILOT_GITHUB_TOKEN` secret and spends Copilot requests and Actions minutes, and it installs from the published kit, so the kit's remote must exist first.
+  - Approved by the user. Kit published (public); sandbox `william-liebenberg/factory-sandbox-calculator` (public, no dependencies, a small browser page for the UI scenarios); install issue #1 assigned to Copilot coding agent, which opened PR #2.
+  - First install attempt changed nothing: Copilot coding agent's firewall blocks `api.github.com`, so `gh` could not read the merge methods and Copilot stopped, as INSTALL.md said to. Fixed in the kit: INSTALL.md reads the default branch with `git`, keeps `squash` when the API is out of reach, and needs no `gh`; the kit ships `.github/aw/actions-lock.json` so a compile without the API pins gh-aw's actions (verified: identical lock files); `doctor` fails a lock file with unpinned actions, and `doctor --remote` (Factory setup) checks `base_branch` and `merge_method` against the repository.
 
 ## How it is verified
 
 - [x] `node --test` passes. It covers: every illegal transition refused, slots respected, routing table, record validation, command permission checks, and reconcile plans for each stage (including a crashed run and the fan-in of three reviewers).
-- [ ] `kit-ci` passes: every agentic workflow compiles with `gh aw compile --strict`, and the deterministic workflows lint clean.
-  - Its steps pass locally (9 of 9 compiled, `gh aw lint` clean apart from one warning in gh-aw's generated code, actionlint clean); it has not run on GitHub, as the repo has no remote yet.
+- [x] `kit-ci` passes: every agentic workflow compiles with `gh aw compile --strict`, and the deterministic workflows lint clean.
+  - Green on GitHub on the first push of `william-liebenberg/github-software-factory` (9 of 9 compiled; `gh aw lint` reports one warning, in gh-aw's generated code).
 - [ ] In the sandbox repo, Factory setup is green and `factory-state` exists with `BOARD.md`.
 - [ ] Sandbox: "add a subtract function" (low risk) → only `code-quick` reviews → merged automatically.
 - [ ] Sandbox: an approved medium-risk job → PR ready and `factory:needs-human`, not merged. With `auto_merge.medium: true` the same job merges.

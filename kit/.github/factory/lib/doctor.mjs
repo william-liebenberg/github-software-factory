@@ -8,6 +8,12 @@ export const CHECKS_TEMPLATE_MARKER = "FACTORY_CHECKS_NOT_TAILORED";
 const DETERMINISTIC = ["factory-router.yml", "factory-gate.yml", "factory-checks.yml", "factory-merge.yml", "factory-setup.yml"];
 const SKILLS = ["factory-job-files", "factory-operator"];
 
+// The remote actions a workflow uses without pinning them to a full commit SHA.
+export function unpinnedActions(workflow) {
+  const refs = [...workflow.matchAll(/^\s*(?:-\s+)?uses:\s*["']?([^\s"'#]+)/gm)].map((match) => match[1]);
+  return [...new Set(refs.filter((ref) => !ref.startsWith("./") && !ref.startsWith("docker://") && !/@[0-9a-f]{40}$/.test(ref)))];
+}
+
 export async function doctor({ repoRoot, configFile, gh = null }) {
   const results = [];
   const ok = (message) => results.push({ level: "ok", message });
@@ -44,8 +50,13 @@ export async function doctor({ repoRoot, configFile, gh = null }) {
       fail(`agentic workflow factory-${name}.md is missing`);
       continue;
     }
-    if (!exists(".github", "workflows", `factory-${name}.lock.yml`)) fail(`factory-${name}.lock.yml is missing: run gh aw compile`);
-    else ok(`agentic workflow factory-${name}`);
+    const lock = rel(".github", "workflows", `factory-${name}.lock.yml`);
+    if (!fs.existsSync(lock)) fail(`factory-${name}.lock.yml is missing: run gh aw compile`);
+    else {
+      const unpinned = unpinnedActions(fs.readFileSync(lock, "utf8"));
+      if (unpinned.length) fail(`factory-${name}.lock.yml uses ${unpinned.join(", ")} by tag, not by commit SHA: copy .github/aw/actions-lock.json from the kit and compile again`);
+      else ok(`agentic workflow factory-${name}`);
+    }
     const agent = /^\s+agent:\s*["']?([\w.-]+)/m.exec(fs.readFileSync(source, "utf8"))?.[1];
     if (agent && !exists(".github", "agents", `${agent}.agent.md`)) fail(`agent ${agent}.agent.md (used by factory-${name}) is missing`);
   }
@@ -66,6 +77,17 @@ export async function doctor({ repoRoot, configFile, gh = null }) {
     }
     if (await gh.branchExists(config.state_branch)) ok(`state branch ${config.state_branch}`);
     else fail(`state branch ${config.state_branch} is missing: run the Factory setup workflow`);
+
+    const repository = await gh.getRepository();
+    if (await gh.branchExists(config.base_branch)) ok(`base branch ${config.base_branch}`);
+    else fail(`base_branch ${config.base_branch} does not exist: set it to the default branch, ${repository.default_branch}`);
+    // Without administration access, GitHub may leave the merge settings out of the repository.
+    const methods = repository.merge_methods;
+    const allowed = Object.keys(methods).filter((method) => methods[method]);
+    if (methods[config.merge_method] === true) ok(`merge method ${config.merge_method}`);
+    else if (methods[config.merge_method] === false) {
+      fail(`merge_method ${config.merge_method} is not allowed in this repository: set it to ${allowed.join(" or ")}, or allow it in Settings > General > Pull Requests`);
+    } else warn(`could not read the merge methods this repository allows: make sure ${config.merge_method} is one (Settings > General > Pull Requests)`);
   }
   return results;
 }

@@ -20,7 +20,9 @@ Stop and report if one of these is not true:
 - The factory is not installed yet: `.github/factory/` does not exist. Upgrading an installed
   factory is not supported by these instructions.
 - None of the files of `kit/` exists in the target. Name the ones that do and stop.
-- `git`, `gh` and Node.js 20 or newer are available.
+- `git` and Node.js 20 or newer are available. `gh` helps but is not required: the firewall
+  of Copilot coding agent blocks the GitHub API (`api.github.com`), so `gh` commands fail
+  there, and each step below says what to do without them.
 
 ## 2. Copy the kit
 
@@ -44,12 +46,13 @@ copied files; after this step no `INSTALL:` marker is left.
    `actions/setup-node` with the project's version, pinned to a commit SHA as the other
    actions are) before "Run the checks". Remove the `INSTALL:` comment of the file. These
    checks must pass on the default branch: Factory setup runs them there.
-2. **`.github/factory/config.json`**: set `base_branch` to the default branch
-   (`gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`) and `merge_method`
-   to a method the repository allows (`gh api repos/{owner}/{repo} --jq
-   '{squash: .allow_squash_merge, merge: .allow_merge_commit, rebase: .allow_rebase_merge}'`).
-   Keep the other settings unless the person asked otherwise; they are described in
-   [README.md](README.md#settings).
+2. **`.github/factory/config.json`**: set `base_branch` to the default branch, which
+   `git ls-remote --symref origin HEAD` names (`ref: refs/heads/main`). Set `merge_method`
+   to a method the repository allows, which `gh api repos/{owner}/{repo} --jq
+   '{squash: .allow_squash_merge, merge: .allow_merge_commit, rebase: .allow_rebase_merge}'`
+   shows; when `gh` cannot reach the API, keep `squash` and say so in the pull request:
+   Factory setup checks it. Keep the other settings unless the person asked otherwise; they
+   are described in [README.md](README.md#settings).
 3. **Network access of the agents.** In `factory-build.md`, `factory-review-code.md`,
    `factory-review-code-quick.md`, `factory-review-security.md` and `factory-review-ui.md`,
    set `network.allowed` to `defaults`, the project's package ecosystems, and `playwright`
@@ -95,8 +98,9 @@ gh aw version
 gh aw init
 ```
 
-If `gh extension install` fails (for example when `gh` is not logged in), install the same
-version with the gh-aw install script, which puts the binary where `gh aw` finds it:
+If `gh extension install` fails (for example when `gh` is not logged in or cannot reach the
+GitHub API), install the same version with the gh-aw install script, which puts the binary
+where `gh aw` finds it:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/github/gh-aw/v1.2.2/install-gh-aw.sh | bash -s v1.2.2
@@ -123,7 +127,9 @@ gh aw compile --strict
 git status --short .github/workflows
 ```
 
-The compile must end with no error. Each agentic workflow gives one expected warning that
+The compile pins gh-aw's own actions to the commit SHAs in `.github/aw/actions-lock.json`,
+which the kit ships for v1.2.2, so it needs no GitHub API; keep the file. The compile must end
+with no error. Each agentic workflow gives one expected warning that
 `checkout.ref "${{ inputs.ref }}"` is an untrusted expression: the stages check out the job's
 branch on purpose, and the factory's host step only reads data from it. After the second
 compile, `git status` shows the same files as after the first: the lock files are up to date.

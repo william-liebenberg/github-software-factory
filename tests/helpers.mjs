@@ -50,11 +50,14 @@ export function stateRepo(branch = "factory-state") {
 }
 
 // An in-memory GitHub with just the calls the factory makes.
-export function fakeGitHub({ repo = "acme/app", issues = [], comments = [], pulls = [], runs = {}, permissions = {}, labels = [], branches = [] } = {}) {
+export function fakeGitHub({
+  repo = "acme/app", issues = [], comments = [], pulls = [], runs = {}, permissions = {}, labels = [], branches = [],
+  repository = { default_branch: "main", merge_methods: { merge: true, squash: true, rebase: true } },
+} = {}) {
   const calls = [];
   let nextId = 1000;
   let nextRun = 5000;
-  const state = { issues, comments, pulls, runs, permissions, labels, branches };
+  const state = { issues, comments, pulls, runs, permissions, labels, branches, repository };
   const findIssue = (n) => state.issues.find((issue) => issue.number === n);
   return {
     repo,
@@ -129,6 +132,9 @@ export function fakeGitHub({ repo = "acme/app", issues = [], comments = [], pull
     },
     async branchExists(branch) {
       return state.branches.includes(branch);
+    },
+    async getRepository() {
+      return state.repository;
     },
   };
 }

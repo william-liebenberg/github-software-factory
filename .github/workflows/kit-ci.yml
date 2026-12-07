@@ -68,6 +68,12 @@ jobs:
           expected=$(find .github/workflows -maxdepth 1 -name 'factory-*.md' | wc -l)
           echo "$count of $expected agentic workflows compiled"
           [ "$count" -eq "$expected" ]
+          # The kit's pins of gh-aw's actions let a compile behind a firewall pin them too.
+          if ! cmp "$GITHUB_WORKSPACE/kit/.github/aw/actions-lock.json" .github/aw/actions-lock.json; then
+            echo "::error file=kit/.github/aw/actions-lock.json::The compile changed the pins: copy .github/aw/actions-lock.json of a compile with $GH_AW_VERSION into the kit."
+            diff "$GITHUB_WORKSPACE/kit/.github/aw/actions-lock.json" .github/aw/actions-lock.json || true
+            exit 1
+          fi
 
       - name: Lint the agentic workflows
         run: |

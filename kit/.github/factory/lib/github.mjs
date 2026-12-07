@@ -161,5 +161,13 @@ export function createGitHub({ token, repo, apiUrl = "https://api.github.com", f
       const { data } = await call("GET", `${r}/branches/${encodeURIComponent(branch)}`, null, { ok404: true });
       return Boolean(data);
     },
+
+    async getRepository() {
+      const { data } = await call("GET", r);
+      return {
+        default_branch: data.default_branch,
+        merge_methods: { merge: data.allow_merge_commit, squash: data.allow_squash_merge, rebase: data.allow_rebase_merge },
+      };
+    },
   };
 }
