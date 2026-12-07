@@ -1,0 +1,109 @@
+# Software factory: setup. Deterministic, no AI. Run it once after the install PR is merged,
+# and again whenever you want to check the installation.
+#
+# It checks the installed files, creates the labels and the state branch, checks the Copilot
+# credentials and the repository settings the factory needs, and runs factory-checks.yml on
+# the default branch, which must pass.
+name: Factory setup
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the installed files
+        run: node .github/factory/bin/factory.mjs doctor
+
+      - name: Create the labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          label=$(jq -r '.label // "factory"' .github/factory/config.json)
+          gh label create "$label" --force --color 5319e7 --description "The software factory works on this issue"
+          gh label create "$label:needs-info" --force --color fbca04 --description "The factory needs an answer from the author"
+          gh label create "$label:needs-human" --force --color d93f0b --description "The factory waits for a person"
+
+      - name: Create the state branch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          factory() { node .github/factory/bin/factory.mjs "$@"; }
+          factory checkout-state --state-dir "$RUNNER_TEMP/state" --create
+          if [ ! -f "$RUNNER_TEMP/state/BOARD.md" ]; then factory init-state --state-dir "$RUNNER_TEMP/state"; fi
+
+      - name: Check the Copilot credentials
+        env:
+          HAS_COPILOT_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN != '' }}
+        run: |
+          if grep -lq 'secrets.COPILOT_GITHUB_TOKEN' .github/workflows/factory-*.lock.yml; then
+            if [ "$HAS_COPILOT_TOKEN" != true ]; then
+              echo "::error::The agentic workflows use the COPILOT_GITHUB_TOKEN secret, and it is not set. Add it (Settings > Secrets and variables > Actions), then run this workflow again."
+              exit 1
+            fi
+            echo "COPILOT_GITHUB_TOKEN is set."
+          else
+            echo "The agentic workflows do not use COPILOT_GITHUB_TOKEN (copilot-requests: write)."
+          fi
+
+      - name: Check that Actions can create pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Reading this setting needs administration access, which GITHUB_TOKEN does not have
+          # in most repositories; then the check can only remind you of it.
+          if allowed=$(gh api "repos/$GITHUB_REPOSITORY/actions/permissions/workflow" --jq .can_approve_pull_request_reviews 2>/dev/null); then
+            if [ "$allowed" != true ]; then
+              echo "::error::Turn on Settings > Actions > General > \"Allow GitHub Actions to create and approve pull requests\": the builder opens pull requests."
+              exit 1
+            fi
+            echo "GitHub Actions can create pull requests."
+          else
+            echo "::notice::Could not read the Actions settings. Make sure \"Allow GitHub Actions to create and approve pull requests\" is on (Settings > Actions > General)."
+          fi
+
+  checks:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/factory-checks.yml
+    with:
+      ref: ${{ github.sha }}
+
+  verify:
+    needs: [setup, checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the installation on GitHub
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/factory/bin/factory.mjs doctor --remote
+
+      - name: Done
+        run: |
+          label=$(jq -r '.label // "factory"' .github/factory/config.json)
+          {
+            echo "## The software factory is ready"
+            echo
+            echo "Label a small, clear issue \`$label\` to start a job. Follow it on the issue's status comment"
+            echo "and in BOARD.md on the \`$(jq -r '.state_branch // "factory-state"' .github/factory/config.json)\` branch."
+          } >> "$GITHUB_STEP_SUMMARY"

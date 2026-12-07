@@ -1,0 +1,55 @@
+# Software factory: the router. Deterministic, no AI.
+#
+# Every event that can move a job runs one reconcile tick: it reads the state branch and
+# GitHub, moves each job through the legal transitions, dispatches the next stage, and
+# commits the new state. Runs never overlap (one concurrency group), and a pending run
+# replaces an older pending one, so bursts of events cost one extra tick. The schedule
+# heals anything an event missed (a cancelled stage run, a lost dispatch).
+name: Factory router
+
+on:
+  issues:
+    types: [labeled, unlabeled, closed]
+  issue_comment:
+    types: [created]
+  pull_request:
+    types: [closed]
+  workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * *"
+
+concurrency:
+  group: factory-router
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  reconcile:
+    # Comments from bots never move a job; pull requests from forks are never factory jobs.
+    if: >-
+      (github.event_name != 'issue_comment' || github.event.comment.user.type != 'Bot') &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: write
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      # Always the factory code of the default branch, never the code of a pull request.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch || github.ref }}
+          persist-credentials: false
+
+      - name: Check out the state branch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/factory/bin/factory.mjs checkout-state --state-dir "$RUNNER_TEMP/state"
+
+      - name: Reconcile
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/factory/bin/factory.mjs reconcile --state-dir "$RUNNER_TEMP/state"

@@ -1,0 +1,64 @@
+# Software factory: the checks of this project. Deterministic, no AI.
+#
+# The gate runs this reusable workflow on the head of each factory pull request, and
+# Factory setup runs it once on the default branch. It is always taken from the default
+# branch, so a job branch cannot change the checks it is judged by.
+#
+# INSTALL: replace the template step below with this project's install, lint, typecheck,
+# test and build, each through `check`, so their output goes to the log that the gate
+# records as round-N/checks.log. Add setup steps (setup-node, setup-python, caches) above it.
+name: Factory checks
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Branch or commit to check
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Run the checks
+        env:
+          LOG: ${{ runner.temp }}/checks.log
+        run: |
+          : > "$LOG"
+          check() {
+            echo "::group::$*"
+            echo "\$ $*" >> "$LOG"
+            "$@" 2>&1 | tee -a "$LOG"
+            local status=${PIPESTATUS[0]}
+            echo "::endgroup::"
+            if [ "$status" -ne 0 ]; then echo "FAILED ($status): $*" | tee -a "$LOG"; fi
+            return "$status"
+          }
+
+          # FACTORY_CHECKS_NOT_TAILORED: this is the template. Replace these lines with the checks
+          # of this project, for example:
+          #   check npm ci
+          #   check npm run lint
+          #   check npm test
+          #   check npm run build
+          not_tailored() { echo "factory-checks.yml is still the template: give it this project's checks"; return 1; }
+          check not_tailored
+
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: factory-checks-log
+          path: ${{ runner.temp }}/checks.log
+          if-no-files-found: ignore
+          retention-days: 7

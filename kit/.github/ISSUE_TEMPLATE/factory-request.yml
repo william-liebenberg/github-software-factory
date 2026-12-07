@@ -1,0 +1,38 @@
+# A request for the software factory. The form does not add the `factory` label: a
+# maintainer adds it to start the job, so nobody else can spend the factory's budget.
+name: Factory request
+description: A change for the software factory to build. A maintainer starts it by adding the `factory` label.
+title: "[Factory] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The software factory turns this issue into a pull request: an intake agent decides whether to take it, then agents write a spec, build it, check it and review it. One focused change per issue works best.
+  - type: textarea
+    id: change
+    attributes:
+      label: What should change
+      description: What the software should do after this change. Be concrete; name the screens, commands or functions involved when you know them.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: Who needs it and what for. It helps the factory choose between ways to build it.
+    validations:
+      required: false
+  - type: textarea
+    id: done
+    attributes:
+      label: How we know it is done
+      description: Optional. What you would check to accept it, such as "divide(1, 0) throws an error".
+    validations:
+      required: false
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: Optional. What this issue should not change.
+    validations:
+      required: false
