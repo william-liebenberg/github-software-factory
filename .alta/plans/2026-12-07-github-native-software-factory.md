@@ -1,6 +1,6 @@
 ---
 title: GitHub-native agentic software factory kit, installed per repo with Copilot
-status: in-progress
+status: done
 created: 2026-12-07
 summary: Build a kit repository that GitHub Copilot installs into any repo. Once installed, labeling an issue `factory` starts intake → spec → build → gate → review → approve → merge. All of it runs in GitHub Actions (gh-aw agentic workflows plus deterministic workflows), and its state lives in a git branch of the same repo.
 ---
