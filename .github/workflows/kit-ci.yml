@@ -1,0 +1,82 @@
+# CI of the kit: tests the factory's script, installs the kit into a scratch repository,
+# compiles every agentic workflow with the gh-aw version INSTALL.md pins, and lints the
+# workflows. gh-aw's lint runs its own rules only: the actionlint it bundles predates some
+# syntax of the lock files gh-aw generates, so actionlint checks the deterministic workflows.
+name: Kit CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GH_AW_VERSION: v1.2.2
+  ACTIONLINT_VERSION: 1.7.12
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Test the factory's script
+        run: |
+          node --version
+          node --test
+
+  workflows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install gh-aw and actionlint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh extension install github/gh-aw --pin "$GH_AW_VERSION"
+          gh aw version
+          cd "$RUNNER_TEMP"
+          gh release download "v$ACTIONLINT_VERSION" --repo rhysd/actionlint \
+            --pattern "actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" \
+            --pattern "actionlint_${ACTIONLINT_VERSION}_checksums.txt"
+          sha256sum --check --ignore-missing "actionlint_${ACTIONLINT_VERSION}_checksums.txt"
+          tar -xzf "actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" actionlint
+
+      - name: Install the kit into a scratch repository
+        run: |
+          target="$RUNNER_TEMP/target"
+          mkdir "$target"
+          cp -R kit/. "$target/"
+          git -C "$target" init --quiet --initial-branch main
+          echo "TARGET=$target" >> "$GITHUB_ENV"
+
+      - name: Compile the agentic workflows
+        run: |
+          cd "$TARGET"
+          gh aw compile --strict
+          count=$(find .github/workflows -maxdepth 1 -name 'factory-*.lock.yml' | wc -l)
+          expected=$(find .github/workflows -maxdepth 1 -name 'factory-*.md' | wc -l)
+          echo "$count of $expected agentic workflows compiled"
+          [ "$count" -eq "$expected" ]
+
+      - name: Lint the agentic workflows
+        run: |
+          cd "$TARGET"
+          gh aw lint --rules ""
+
+      - name: Lint the deterministic workflows
+        run: |
+          cd "$TARGET"
+          find .github/workflows -maxdepth 1 -name 'factory-*.yml' ! -name '*.lock.yml' -print0 \
+            | xargs -0 "$RUNNER_TEMP/actionlint"
+          "$RUNNER_TEMP/actionlint" "$GITHUB_WORKSPACE/.github/workflows/kit-ci.yml"
