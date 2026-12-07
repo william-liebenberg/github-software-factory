@@ -215,10 +215,11 @@ test("a failed or cancelled run is retried once after it settles, then the job g
   assert.equal(retried.jobs[0].active_runs[0].attempt, 2);
   assert.equal(retried.jobs[0].active_runs[0].run_id, null);
 
-  const gaveUp = tick({ now: later(5), jobs: [spec(MAX_ATTEMPTS)], data: { 12: data(12, { runs: failed }) } });
+  const url = "https://github.com/o/r/actions/runs/7";
+  const gaveUp = tick({ now: later(5), jobs: [spec(MAX_ATTEMPTS)], data: { 12: data(12, { runs: { 7: { ...failed[7], html_url: url } } }) } });
   assert.equal(gaveUp.jobs[0].stage, "needs-human");
   assert.deepEqual(gaveUp.jobs[0].blocked, { stage: "spec" });
-  assert.match(gaveUp.jobs[0].reason, /ended \(cancelled\) without a report, after 2 attempts/);
+  assert.equal(gaveUp.jobs[0].reason, `factory-spec.lock.yml ended (cancelled) without a report, after 2 attempts; last run: ${url}`);
 });
 
 test("a run that never started, or whose dispatch failed, is retried", () => {

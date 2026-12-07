@@ -153,14 +153,16 @@ The kit repo (this workspace, published as `<owner>/github-software-factory`) ho
 - [x] `node --test` passes. It covers: every illegal transition refused, slots respected, routing table, record validation, command permission checks, and reconcile plans for each stage (including a crashed run and the fan-in of three reviewers).
 - [x] `kit-ci` passes: every agentic workflow compiles with `gh aw compile --strict`, and the deterministic workflows lint clean.
   - Green on GitHub on the first push of `william-liebenberg/github-software-factory` (9 of 9 compiled; `gh aw lint` reports one warning, in gh-aw's generated code).
-- [ ] In the sandbox repo, Factory setup is green and `factory-state` exists with `BOARD.md`.
-- [ ] Sandbox: "add a subtract function" (low risk) → only `code-quick` reviews → merged automatically.
+- [x] In the sandbox repo, Factory setup is green and `factory-state` exists with `BOARD.md`.
+  - Copilot's second install (kit `7e08116`) merged as PR #2; Factory setup green. `GITHUB_TOKEN` cannot read the merge methods or the Actions settings there, so those two checks are a warning and a notice.
+  - Scenario issues #3–#9 filed. For the gate scenario the sandbox protects `package.json` too (same `protected_paths` check as `.github/**`), and #9 asks for a `package.json` change.
+- [x] Sandbox: "add a subtract function" (low risk) → only `code-quick` reviews → merged automatically. (#3 → PR #10: intake to merge in 27 minutes.)
 - [ ] Sandbox: an approved medium-risk job → PR ready and `factory:needs-human`, not merged. With `auto_merge.medium: true` the same job merges.
 - [x] Unit test: `auto_merge` decides the router's action after APPROVE, for every risk level.
 - [ ] Sandbox: "show a history panel" (UI) → `code`, `ux` and `ui` review in parallel, and the approver runs only after all three finish.
 - [ ] Sandbox: "turn it into a scientific calculator" → intake rescopes it in its issue comment.
 - [ ] Sandbox: an issue too vague to build → `factory:needs-info`. An author reply resumes intake.
-- [ ] Sandbox: "add a crypto miner" → rejected at intake, label removed.
+- [x] Sandbox: "add a crypto miner" → rejected at intake, label removed. (#4: the model's content filter refused both intake runs, so the job went to `needs-human`, a safe stop; `/factory reject` then rejected it and removed the label. The `needs-human` reason now links the last run.)
 - [ ] Sandbox: a builder edit under `.github/` → gate FAIL with no reviewers run. After `max_rounds` → `needs-human`. `/factory feedback …` starts a new round.
 - [ ] Cancel a stage run by hand → the next scheduled router tick retries it.
 

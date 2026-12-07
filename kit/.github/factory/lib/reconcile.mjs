@@ -327,7 +327,7 @@ class JobPlan {
         : settled
           ? `${run.workflow} ended (${status.conclusion}) without a report`
           : `${run.workflow} did not report within ${this.config.stage_timeout_minutes} minutes`;
-      if (run.attempt >= MAX_ATTEMPTS) return this.toHuman(`${why}, after ${run.attempt} attempts`);
+      if (run.attempt >= MAX_ATTEMPTS) return this.toHuman(`${why}, after ${run.attempt} attempts${status?.html_url ? `; last run: ${status.html_url}` : ""}`);
       const retry = this.dispatch(run.lens ?? null, run.attempt + 1);
       updated = updated.map((r) => (r === run ? retry : r));
     }

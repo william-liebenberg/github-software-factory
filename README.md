@@ -59,7 +59,9 @@ The factory keeps one **Factory status** comment on the issue up to date: the st
 round, the reviewers and links to the runs in progress. Every job is also a row of `BOARD.md` on the
 `factory-state` branch, next to the reports of its agents. When the factory needs you, it
 labels the issue `factory:needs-info` (a question for the author: reply on the issue) or
-`factory:needs-human` (a person decides), and says why.
+`factory:needs-human` (a person decides), and says why. A stage run that fails or ends
+without a report is retried once; if the retry fails too, the job waits in
+`factory:needs-human` with a link to the last run.
 
 People with write access steer a job with a comment on its issue or pull request:
 
