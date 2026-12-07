@@ -8,7 +8,7 @@
 //   board      --state-dir D                                 rewrite BOARD.md
 //   checkout-state --state-dir D [--create]                  clone the state branch into D
 //   init-state --state-dir D                                 first files of the state branch
-//   protected  --base REF [--head REF]                       changed files under protected_paths
+//   protected  --base REF [--head REF]                       files under protected_paths that merging changes
 //   doctor     [--remote]                                    check the installation
 import fs from "node:fs";
 import path from "node:path";
@@ -107,6 +107,10 @@ const commands = {
       stateDir, kind, issue, round: values.round, lens: values.lens, content, log,
       runId: values["run-id"], workflow: values.workflow, now: new Date().toISOString(),
     });
+    if (result.skipped) {
+      console.log(`::notice::report not recorded: ${result.skipped}`);
+      return 0;
+    }
     console.log(`recorded ${result.path} (${result.verdict})`);
     if (values["dry-run"]) return 0;
     commitAndPush(stateDir, `${kind}: #${issue} ${result.verdict}`, { branch: config.state_branch });
@@ -154,8 +158,12 @@ const commands = {
 
   async protected(values, config) {
     const base = need(values, "base");
-    const changed = execFileSync("git", ["diff", "--name-only", "--no-renames", `${base}...${values.head}`], { encoding: "utf8" })
+    const names = (...range) => execFileSync("git", ["diff", "--name-only", "--no-renames", ...range], { encoding: "utf8" })
       .split("\n").map((line) => line.trim()).filter(Boolean);
+    // Changed by the branch and still different from the base: a file the branch set to the
+    // base's newer content changes nothing when merged.
+    const differs = new Set(names(base, values.head));
+    const changed = names(`${base}...${values.head}`).filter((file) => differs.has(file));
     for (const file of protectedFiles(changed, config.protected_paths)) console.log(file);
     return 0;
   },

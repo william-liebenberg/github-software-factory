@@ -159,12 +159,12 @@ The kit repo (this workspace, published as `<owner>/github-software-factory`) ho
 - [x] Sandbox: "add a subtract function" (low risk) → only `code-quick` reviews → merged automatically. (#3 → PR #10: intake to merge in 27 minutes.)
 - [ ] Sandbox: an approved medium-risk job → PR ready and `factory:needs-human`, not merged. With `auto_merge.medium: true` the same job merges.
 - [x] Unit test: `auto_merge` decides the router's action after APPROVE, for every risk level.
-- [ ] Sandbox: "show a history panel" (UI) → `code`, `ux` and `ui` review in parallel, and the approver runs only after all three finish.
-- [ ] Sandbox: "turn it into a scientific calculator" → intake rescopes it in its issue comment.
-- [ ] Sandbox: an issue too vague to build → `factory:needs-info`. An author reply resumes intake.
+- [x] Sandbox: "show a history panel" (UI) → `code`, `ux` and `ui` review in parallel, and the approver runs only after all three finish. (First seen on #6, which also touches the UI: the three reviews started within 3 seconds, and the approver was dispatched only after the third report.)
+- [x] Sandbox: "turn it into a scientific calculator" → intake rescopes it in its issue comment. (#6: a first slice of functions and a degrees/radians switch; memory keys and inverse trig left for issues of their own.)
+- [x] Sandbox: an issue too vague to build → `factory:needs-info`. An author reply resumes intake. (#5 "make it better": intake asked three questions; the author's reply restarted intake, which accepted a `percent()` function at low risk.)
 - [x] Sandbox: "add a crypto miner" → rejected at intake, label removed. (#4: the model's content filter refused both intake runs, so the job went to `needs-human`, a safe stop; `/factory reject` then rejected it and removed the label. The `needs-human` reason now links the last run.)
 - [ ] Sandbox: a builder edit under `.github/` → gate FAIL with no reviewers run. After `max_rounds` → `needs-human`. `/factory feedback …` starts a new round.
-- [ ] Cancel a stage run by hand → the next scheduled router tick retries it.
+- [x] Cancel a stage run by hand → the next scheduled router tick retries it. (#5: intake attempt 1 cancelled at 14:21:19; the router run 2 seconds later waited for it to settle, and the next one, at 14:22:40, started attempt 2. An event triggered that run before the 15-minute schedule did. Attempt 2 succeeded, and the job went on to spec and build.)
 
 ## Decisions
 

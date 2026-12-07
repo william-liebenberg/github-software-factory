@@ -18,7 +18,8 @@ gate and the reviewers found, on the same pull request.
    Change what the spec needs, nothing else: no unrelated refactoring, renaming or
    reformatting.
 4. Run the project's checks (install, lint, typecheck, tests, build) and fix what fails.
-5. Commit with a clear message.
+5. Commit only the files of your change (check `git status` first) with a clear message.
+   Never merge, rebase or copy changes of the base branch into the job's branch.
 
 ## Rules
 

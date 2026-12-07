@@ -140,7 +140,7 @@ jobs:
               # shellcheck disable=SC2016 # literal backticks: Markdown code spans
               printf '%s\n' "$PROTECTED" | sed 's/^/- `/; s/$/`/'
               echo
-              echo "Undo these changes. A change there needs a person (\`protected_paths\` in .github/factory/config.json)."
+              echo "Undo these changes: restore each file as it is on the base branch. A change there needs a person (\`protected_paths\` in .github/factory/config.json)."
             } > "$SUMMARY"
           elif [ "$CHECKS" = success ]; then
             verdict=PASS

@@ -4,7 +4,7 @@
 // then a "## Summary" section that the router may post on the issue or the PR.
 // When a report is stored, a trailer records the job's `seq` at that time; the router
 // only reads reports whose seq matches the job's current seq.
-import { readJob, writeStateFile } from "./state.mjs";
+import { readJob, TERMINAL_STAGES, writeStateFile } from "./state.mjs";
 
 export const MAX_REPORT_CHARS = 100_000;
 export const MAX_LOG_CHARS = 60_000;
@@ -123,8 +123,10 @@ export function contentFromAgentOutput(json) {
 }
 
 // Validates and stores a report in the state checkout. Does not commit.
+// A job a person finished while the run worked returns { skipped } instead.
 export function recordReport({ stateDir, kind, issue, round, lens, content, log, runId, workflow, now }) {
   const job = readJob(stateDir, issue);
+  if (job && TERMINAL_STAGES.has(job.stage)) return { skipped: `job #${issue} is already ${job.stage}` };
   checkTarget(job, { kind, issue, round, lens });
   const report = validateReport(kind, content);
   const rel = reportPath(kind, { round: job.round, lens });

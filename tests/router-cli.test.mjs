@@ -77,6 +77,19 @@ test("the record CLI refuses a report for another stage and stores nothing", () 
   assert.equal(fs.existsSync(path.join(dir, "jobs", "7", "spec.md")), false);
 });
 
+test("the record CLI skips a report for a job a person already finished", () => {
+  const repo = stateRepo();
+  const dir = repo.clone("work");
+  fs.mkdirSync(path.join(dir, "jobs", "7"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "jobs", "7", "job.json"), JSON.stringify({ issue: 7, stage: "merged", seq: 9, round: 1, reviewers: [] }));
+  const file = path.join(repo.root, "decision.md");
+  fs.writeFileSync(file, "APPROVE\n\n## Summary\n\nok\n");
+  const result = cli(["record", "--state-dir", dir, "--kind", "decision", "--issue", "7", "--round", "1", "--file", file]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /::notice::report not recorded: job #7 is already merged/);
+  assert.equal(fs.existsSync(path.join(dir, "jobs", "7", "round-1")), false);
+});
+
 test("the protected CLI lists changed files under protected_paths", () => {
   const dir = tempDir();
   sh(dir, "init", "-q", "-b", "main");
@@ -92,6 +105,33 @@ test("the protected CLI lists changed files under protected_paths", () => {
   const result = cli(["protected", "--base", "main"], { cwd: dir });
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout.trim(), ".github/workflows/ci.yml");
+});
+
+test("the protected CLI ignores a protected file the branch set to the base's newer content", () => {
+  const dir = tempDir();
+  const commit = (message) => {
+    sh(dir, "add", "-A");
+    sh(dir, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", message);
+  };
+  fs.mkdirSync(path.join(dir, ".github"), { recursive: true });
+  fs.writeFileSync(path.join(dir, ".github", "config.json"), "{ \"medium\": false }\n");
+  fs.writeFileSync(path.join(dir, ".github", "other.yml"), "a\n");
+  sh(dir, "init", "-q", "-b", "main");
+  commit("base");
+  sh(dir, "checkout", "-q", "-b", "job");
+  fs.writeFileSync(path.join(dir, "a.js"), "1\n");
+  commit("job");
+  sh(dir, "checkout", "-q", "main");
+  fs.writeFileSync(path.join(dir, ".github", "config.json"), "{ \"medium\": true }\n");
+  commit("main moves on");
+  sh(dir, "checkout", "-q", "job");
+  // The builder "undoes" against the newer base, and also changes another protected file.
+  sh(dir, "checkout", "main", "--", ".github/config.json");
+  fs.writeFileSync(path.join(dir, ".github", "other.yml"), "b\n");
+  commit("revert against main");
+  const result = cli(["protected", "--base", "main"], { cwd: dir });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trim(), ".github/other.yml");
 });
 
 test("the CLI explains its usage", () => {

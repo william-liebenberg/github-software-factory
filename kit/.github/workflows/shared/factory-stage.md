@@ -44,6 +44,15 @@ steps:
       git archive "$state" "jobs/$ISSUE" | tar -x --strip-components=2 -C .factory-job
       echo ".factory-job/" >> .git/info/exclude
       find .factory-job -type f | sort
+  # gh-aw writes into the workspace after these steps: the Playwright tool installs its skill in
+  # .claude/skills/playwright-cli/, and restoring the frontmatter skills rewrites their SKILL.md
+  # with a runner path. A builder that commits everything would carry both into its pull
+  # request. Remove this step when gh-aw leaves the checkout clean.
+  - name: Keep gh-aw's runtime files out of commits
+    run: |
+      set -euo pipefail
+      echo ".claude/skills/playwright-cli/" >> .git/info/exclude
+      git ls-files -z -- .github/skills/factory-job-files | xargs -0 -r git update-index --skip-worktree
 
 safe-outputs:
   report-failure-as-issue: false
