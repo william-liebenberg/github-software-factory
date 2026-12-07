@@ -1,0 +1,18 @@
+{
+  "label": "factory",
+  "concurrency": 2,
+  "max_rounds": 3,
+  "base_branch": "main",
+  "merge_method": "squash",
+  "state_branch": "factory-state",
+  "stage_timeout_minutes": 120,
+  "auto_merge": { "low": true, "medium": false, "high": false },
+  "reviewers": {
+    "low": ["code-quick"],
+    "medium": ["code"],
+    "high": ["code"],
+    "surface:ui": ["ux", "ui"],
+    "surface:security": ["security"]
+  },
+  "protected_paths": [".github/**"]
+}
