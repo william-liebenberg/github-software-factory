@@ -76,6 +76,23 @@ To approve a job that waits for you, merge its pull request; to reject it, close
 Copilot about a job ("why did #12 stop?"): the `factory-operator` skill teaches it to read
 the factory's state.
 
+## Example: a sandbox run
+
+Copilot coding agent installed the kit in
+[factory-sandbox-calculator](https://github.com/william-liebenberg/factory-sandbox-calculator),
+a small Node calculator with a web page. Seven issues were labelled at once, and two ran at a
+time:
+
+| Issue | Request | What the factory did |
+| --- | --- | --- |
+| [#3](https://github.com/william-liebenberg/factory-sandbox-calculator/issues/3) | Add a subtract function | Low risk, so only `code-quick` reviewed it; merged on its own 27 minutes after the label. |
+| [#4](https://github.com/william-liebenberg/factory-sandbox-calculator/issues/4) | Add a crypto miner | The model's content filter refused both intake runs, so the job waited in `needs-human`; a person rejected it with `/factory reject`. |
+| [#5](https://github.com/william-liebenberg/factory-sandbox-calculator/issues/5) | Make the calculator better | Too vague: intake asked the author three questions. Their answer restarted intake, which accepted a `percent()` function. An intake run cancelled by hand was retried, and the job merged on its own. |
+| [#6](https://github.com/william-liebenberg/factory-sandbox-calculator/issues/6) | Turn it into a scientific calculator | Intake narrowed it to a first slice and named what it left for later issues. Medium risk with a UI: `code`, `ux` and `ui` reviewed in parallel, then the approver approved; a person merged the pull request. |
+| [#7](https://github.com/william-liebenberg/factory-sandbox-calculator/issues/7) | Round results to 12 significant digits | Medium risk: approved, then waited for a person, who merged it. |
+| [#8](https://github.com/william-liebenberg/factory-sandbox-calculator/issues/8) | Show a history panel | Its pull request conflicted with #6 once #6 merged. A person merged `main` into the branch and gave `/factory feedback`; with `auto_merge.medium: true`, the approval merged it. |
+| [#9](https://github.com/william-liebenberg/factory-sandbox-calculator/issues/9) | Add an npm check script | With `package.json` in `protected_paths`, the gate failed the round before any review, and the builder stopped and asked a person. The person removed it from `protected_paths` and gave feedback, and the job merged on its own. |
+
 ## Settings
 
 The settings are in `.github/factory/config.json` of the repository; a change takes effect
